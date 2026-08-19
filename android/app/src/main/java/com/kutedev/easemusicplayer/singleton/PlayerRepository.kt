@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import uniffi.ease_client_backend.ArgRemoveMusicFromPlaylist
 import uniffi.ease_client_backend.ArgUpdateMusicLyric
+import uniffi.ease_client_backend.Lyrics
 import uniffi.ease_client_backend.Music
 import uniffi.ease_client_backend.Playlist
 import uniffi.ease_client_backend.ctRemoveMusicFromPlaylist
@@ -49,6 +50,11 @@ class PlayerRepository @Inject constructor(
     private val _durationChanged = MutableSharedFlow<Unit>()
     private val _playMode = MutableStateFlow(PlayMode.SINGLE)
     private val _pauseRequest = MutableSharedFlow<Unit>()
+    // Lyrics embedded in the currently playing audio file (MP3 USLT / FLAC Vorbis LYRICS),
+    // extracted by Media3 on playback. Separate from the backend-supplied lyric (external
+    // .lrc / explicitly assigned lyric), which lives on `Music.lyric`.
+    private val _embeddedLyric = MutableStateFlow(null as Lyrics?)
+    val embeddedLyric = _embeddedLyric.asStateFlow()
     val playMode = _playMode.asStateFlow()
     val durationChanged = _durationChanged.asSharedFlow()
     val music = _music.asStateFlow()
@@ -112,6 +118,12 @@ class PlayerRepository @Inject constructor(
     fun setCurrent(music: Music, playlist: Playlist) {
         _music.value = music
         _playlist.value = playlist
+        // A new track is starting; clear any embedded lyric extracted from the previous one.
+        _embeddedLyric.value = null
+    }
+
+    fun setEmbeddedLyric(lyric: Lyrics?) {
+        _embeddedLyric.value = lyric
     }
 
     fun resetCurrent() {

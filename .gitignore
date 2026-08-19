@@ -35,6 +35,7 @@ app.*.map.json
 # Sign
 /android/root.jks
 /android/key.properties
+/android/release.jks
 
 # Scripts
 /node_modules

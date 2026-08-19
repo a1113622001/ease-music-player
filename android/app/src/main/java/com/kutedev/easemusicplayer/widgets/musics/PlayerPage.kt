@@ -79,7 +79,6 @@ import uniffi.ease_client_backend.LyricLoadState
 import uniffi.ease_client_backend.Lyrics
 import uniffi.ease_client_schema.PlayMode
 import java.time.Duration
-import kotlin.collections.emptyList
 import kotlin.math.absoluteValue
 import kotlin.math.sign
 
@@ -667,8 +666,8 @@ fun MusicPlayerPage(
     val nextMusic by playerVM.nextMusic.collectAsState()
     val bufferDuration by playerVM.bufferDuration.collectAsState()
     val currentLyricIndex by playerVM.lyricIndex.collectAsState()
-    val lyricLoadedState = currentMusic?.lyric?.loadedState ?: LyricLoadState.LOADING
-    val lyrics = currentMusic?.lyric?.data?.lines ?: emptyList()
+    val lyricLoadedState by playerVM.lyricLoadedState.collectAsState()
+    val lyrics by playerVM.lyricLines.collectAsState()
 
     val hasLyric = lyricLoadedState != LyricLoadState.MISSING
 

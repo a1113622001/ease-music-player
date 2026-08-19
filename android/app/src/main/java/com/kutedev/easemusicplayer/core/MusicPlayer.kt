@@ -150,6 +150,7 @@ class PlaybackService : MediaSessionService() {
                 } else if (playbackState == Player.STATE_READY) {
                     playerRepository.setIsLoading(false)
                     syncMetadataUtil(serviceScope, bridge, player)
+                    playerRepository.setEmbeddedLyric(extractEmbeddedLyric(player))
                 } else if (playbackState == Player.STATE_BUFFERING) {
                     playerRepository.setIsLoading(true)
                 }

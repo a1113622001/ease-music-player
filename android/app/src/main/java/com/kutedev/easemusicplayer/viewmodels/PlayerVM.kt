@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import uniffi.ease_client_backend.LyricLoadState
 import uniffi.ease_client_schema.DataSourceKey
 import uniffi.ease_client_schema.MusicId
 import uniffi.ease_client_schema.PlaylistId
@@ -38,10 +39,36 @@ class PlayerVM @Inject constructor(
     val bufferDuration = _bufferDuration.asStateFlow()
     val playMode = playerRepository.playMode
     val loading = playerRepository.loading
+    private val embeddedLyric = playerRepository.embeddedLyric
 
-    val lyricIndex = combine(currentDuration, music) {
-        currentDuration, music ->
-            music?.lyric?.data?.lines?.indexOfLast { it.duration <= currentDuration } ?: -1
+    /**
+     * Effective lyrics for the current song: the backend lyric (external .lrc or explicitly
+     * assigned lyric, from `Music.lyric`) takes precedence; when it is absent, fall back to
+     * lyrics embedded inside the audio file (extracted during playback via Media3).
+     */
+    val lyricLines = combine(music, embeddedLyric) { music, embedded ->
+        val backend = music?.lyric?.data
+        when {
+            backend != null && backend.lines.isNotEmpty() -> backend.lines
+            embedded != null && embedded.lines.isNotEmpty() -> embedded.lines
+            else -> emptyList()
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val lyricLoadedState = combine(music, embeddedLyric) { music, embedded ->
+        val backend = music?.lyric
+        when {
+            backend?.data != null && backend.data.lines.isNotEmpty() -> LyricLoadState.LOADED
+            embedded != null && embedded.lines.isNotEmpty() -> LyricLoadState.LOADED
+            backend != null -> backend.loadedState
+            music == null -> LyricLoadState.LOADING
+            else -> LyricLoadState.MISSING
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, LyricLoadState.LOADING)
+
+    val lyricIndex = combine(currentDuration, lyricLines) {
+            currentDuration, lines ->
+                lines.indexOfLast { it.duration <= currentDuration }
     }.stateIn(viewModelScope, SharingStarted.Lazily, -1)
 
     init {
