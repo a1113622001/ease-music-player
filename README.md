@@ -14,7 +14,21 @@
 
 ## 📖 分支特性说明 (Fork Highlights)
 
-本仓库是 [Ease Music Player](https://github.com/ease-music/ease-music-player) 的深度增强分支，核心新增了**音频内嵌歌词（Embedded Lyrics）全格式自动提取与回退解析引擎**，并针对国内网络优化了构建管线。
+本仓库是 [Ease Music Player](https://github.com/ease-music/ease-music-player) 的深度增强分支，核心新增了**音频内嵌歌词（Embedded Lyrics）全格式自动提取与优雅回退解析引擎**，并针对国内网络环境优化了构建管线。
+
+---
+
+## 🏗️ 歌词解析流水线 (Lyric Fallback Pipeline)
+
+```mermaid
+flowchart TD
+    A["🎵 播放本地音频文件"] --> B{"1. 检索同名外部 .lrc 歌词"}
+    B -- 命中 --> C["✅ 加载外部 LRC 歌词"]
+    B -- 未命中 --> D{"2. Media3 元数据解析"}
+    D -- MP3 ID3v2 USLT 帧 --> E["✅ 提取内嵌 USLT 二进制帧歌词"]
+    D -- FLAC / OGG LYRICS 标签 --> F["✅ 提取内嵌 Vorbis Comment 歌词"]
+    D -- 无内嵌歌词 --> G["⚪ 优雅降级为纯音乐封面模式"]
+```
 
 ---
 
@@ -28,7 +42,7 @@
 
 ---
 
-## 🏗️ 技术架构
+## 🛠️ 技术架构
 
 - **UI 呈现层**：现代声明式 Android Jetpack Compose + Material 3 Design
 - **音频核心引擎**：Rust 跨平台底层库 (JNI) + AndroidX Media3
@@ -36,7 +50,7 @@
 
 ---
 
-## 📄 许可证
+## 📄 开源许可证
 
-- 主项目采用 [GPL-3.0 License](LICENSE) 开源；
+- 主项目遵循 [GPL-3.0 License](LICENSE) 协议开源；
 - 子模块 `ease-order-key` 采用 Apache-2.0 / MIT 双重许可。
